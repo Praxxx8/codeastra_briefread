@@ -111,6 +111,6 @@ flowchart LR
 
 | Team Member | Role | Specific Contributions |
 | :--- | :--- | :--- |
-| `[Team Member 1]` | `[e.g., Product & Rule Engine]` | `[e.g., Designed 12-field brief analyzer, vague-word rules, and priority question generator]` |
-| `[Team Member 2]` | `[e.g., UI & Detective Animations]` | `[e.g., Built magnifying-glass scan overlay, SVG string tether, Case Clarity Meter, and dark mode]` |
-| `[Team Member 3]` | `[e.g., QA, Testing & Docs]` | `[e.g., Conducted user testing sessions, compiled feedback, and prepared deployment & documentation]` |
+|Jeevan M Gowda |  Product & Rule Engine |  Designed 12-field brief analyzer, vague-word rules, and priority question generator |
+|Pranav S J |  UI & Detective Animations |  Built magnifying-glass scan overlay, SVG string tether, Case Clarity Meter, and dark mode |
+|Nithya C |  QA, Testing & Docs |  Conducted user testing sessions, compiled feedback, and prepared deployment & documentation |
