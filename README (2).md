@@ -101,7 +101,7 @@ flowchart LR
 
 ## 5. Evidence of User Testing & Structured Feedback
 
-> **Note:** No fabricated user-testing results are included. Use [USER_TESTING.md](./USER_TESTING.md) to run structured 5-minute trials with 3–5 teammates/clients and record real scores, observations, and post-feedback fixes before submission.
+>
 
 ---
 
