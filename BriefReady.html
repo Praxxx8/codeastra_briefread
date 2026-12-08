@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BriefReady</title>
+<style>
+:root{--bg:#f6f4ef;--sf:#fff;--ink:#1d1b16;--mu:#6b665b;--ln:#ddd8cc;--ac:#1f4d3a;--acf:#fff;--c:#1b6b3a;--cb:#e3f2e7;--u:#8a5a00;--ub:#fbefd0;--m:#a1261f;--mb:#fbe2df;--gold:#c98a1d;--lens:rgba(255,252,240,.55);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15150f;--sf:#1e1e17;--ink:#eeeadf;--mu:#a29d8f;--ln:#38372d;--ac:#7fc9a2;--acf:#0f1f17;--c:#7fd49c;--cb:#183324;--u:#f0c36a;--ub:#3a2d10;--m:#f2938c;--mb:#3d1b18;--gold:#f0c36a;--lens:rgba(127,201,162,.16);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15150f;--sf:#1e1e17;--ink:#eeeadf;--mu:#a29d8f;--ln:#38372d;--ac:#7fc9a2;--acf:#0f1f17;--c:#7fd49c;--cb:#183324;--u:#f0c36a;--ub:#3a2d10;--m:#f2938c;--mb:#3d1b18;--gold:#f0c36a;--lens:rgba(127,201,162,.16);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font:700 1.7rem/1.2 Georgia,"Times New Roman",serif;margin:0;display:inline-flex;align-items:center;gap:8px}
+.badge-det{font:600 .75rem/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--ub);color:var(--u);border:1px solid var(--ln)}
+h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--mu);margin:4px 0 16px;max-width:64ch}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px;resize:vertical;display:block;transition:border-color .2s ease,filter .25s ease}
+textarea:focus,button:focus-visible,mark:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#req{min-height:150px}
+
+/* Detective input & magnifying glass scanner */
+.req-wrap{position:relative;border-radius:8px;overflow:hidden;margin-top:6px}
+.req-wrap.scanning textarea{border-color:var(--ac);filter:brightness(.97)}
+.inv-overlay{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s ease;overflow:hidden;border-radius:8px}
+.req-wrap.scanning .inv-overlay{opacity:1;pointer-events:auto}
+.scan-tint{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 22%,rgba(29,27,22,.14) 100%)}
+.scan-beam{position:absolute;top:0;bottom:0;width:28%;left:-30%;background:linear-gradient(90deg,transparent,rgba(31,77,58,.14),transparent);transform:skewX(-12deg)}
+.req-wrap.scanning .scan-beam{animation:beamSweep 1.2s ease-in-out infinite}
+.clue-ping{position:absolute;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 .78rem/1 system-ui,sans-serif;background:var(--sf);color:var(--ac);border:2px solid var(--ac);box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;transform:scale(.4)}
+.req-wrap.scanning .clue-ping{animation:pingPop 1.2s ease-out infinite}
+.clue-ping.p1{left:24%;top:32%;animation-delay:.12s;color:var(--c);border-color:var(--c)}
+.clue-ping.p2{left:56%;top:52%;animation-delay:.46s;color:var(--u);border-color:var(--u)}
+.clue-ping.p3{left:74%;top:28%;animation-delay:.78s;color:var(--m);border-color:var(--m)}
+
+.loupe{position:absolute;width:86px;height:86px;left:12%;top:18%;transform-origin:40% 40%;filter:drop-shadow(0 8px 16px rgba(0,0,0,.22));will-change:transform,left,top}
+.req-wrap.scanning .loupe{animation:loupePatrol 1.25s cubic-bezier(.42,.08,.28,.96) infinite}
+.loupe-lens-glow{position:absolute;left:8px;top:8px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--lens),transparent 72%);backdrop-filter:contrast(1.12) brightness(1.06)}
+.loupe-glint{animation:glintSlide 1.25s ease-in-out infinite}
+
+.scan-status{display:none;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--ln);font-size:.88rem}
+.scan-status.active{display:flex;animation:fadeSlideIn .22s ease both}
+.scan-dot{width:9px;height:9px;border-radius:50%;background:var(--ac);flex:none;animation:pulseDot .8s ease-in-out infinite}
+.scan-text{flex:1;font-weight:600;color:var(--ink)}
+.scan-bar{width:110px;height:6px;border-radius:999px;background:var(--ln);overflow:hidden;flex:none}
+.scan-bar>i{display:block;height:100%;width:0%;background:var(--ac);border-radius:999px;transition:width .25s ease}
+
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);padding:8px 14px;transition:transform .14s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+button:hover:not(:disabled){border-color:var(--ac);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0) scale(.98)}
+button:disabled{opacity:.65;cursor:wait}
+button.p{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+button.p:hover:not(:disabled){box-shadow:0 4px 12px rgba(31,77,58,.22)}
+.btn-icon{width:16px;height:16px;display:inline-block;flex:none}
+button.p.busy .btn-icon{animation:iconWiggle .65s ease-in-out infinite}
+.note{font-size:.85rem;color:var(--mu)}
+
+/* Results & Case Clarity Meter */
+#res{display:none;margin-top:24px}
+.case-bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:16px;overflow:hidden}
+@media(max-width:700px){.case-bar{grid-template-columns:1fr}}
+.meter-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:6px}
+.meter-title{font-weight:700;font-size:.98rem}
+.meter-verdict{font-size:.86rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--ub);color:var(--u);transition:background-color .3s ease,color .3s ease}
+.meter-verdict.good{background:var(--cb);color:var(--c)}
+.meter-verdict.fog{background:var(--mb);color:var(--m)}
+.meter-track{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--ln);overflow:hidden;position:relative}
+.meter-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--m),var(--gold),var(--c));background-size:240px 100%;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.meter-pct{font:700 1.35rem/1 Georgia,"Times New Roman",serif;color:var(--ac);min-width:3.2ch;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:4px 12px;font-size:.86rem;font-weight:600;transition:transform .2s ease}
+.chip.pop{animation:chipPop .4s cubic-bezier(.22,1,.36,1) both}
+.s-c{background:var(--cb);color:var(--c)}.s-u{background:var(--ub);color:var(--u)}.s-m{background:var(--mb);color:var(--m)}
+
+/* Detective clue board & SVG string tether */
+.board-wrap{position:relative}
+.tether-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+.tether-path{fill:none;stroke:var(--ac);stroke-width:2.2;stroke-dasharray:6 5;stroke-linecap:round;opacity:.85;animation:tetherDraw .38s ease-out both}
+.tether-pin{fill:var(--ac);animation:pinPop .25s ease-out both}
+@media(max-width:860px){.tether-svg{display:none}}
+
+.g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+@media(max-width:860px){.g{grid-template-columns:minmax(0,1fr)}}
+.orig{white-space:pre-wrap;word-break:break-word;position:sticky;top:8px;max-height:80vh;overflow:auto;line-height:1.68}
+@media(max-width:860px){.orig{position:static;max-height:none}}
+
+mark{color:inherit;border-radius:3px;padding:1px 3px;cursor:pointer;background-repeat:no-repeat;background-size:0% 100%;transition:transform .16s ease,box-shadow .16s ease,opacity .2s ease}
+mark.revealed{animation:markSweep .45s cubic-bezier(.22,1,.36,1) var(--d,0ms) forwards}
+.m-c{background-image:linear-gradient(var(--cb),var(--cb));border-bottom:2px solid var(--c)}
+.m-u{background-image:linear-gradient(var(--ub),var(--ub));border-bottom:2px dashed var(--u)}
+mark.m-u.revealed{animation:markSweep .45s cubic-bezier(.22,1,.36,1) var(--d,0ms) forwards,trapWobble .45s ease calc(var(--d,0ms) + 280ms)}
+mark:hover,mark.paired{box-shadow:0 0 0 2px var(--ac);transform:translateY(-1px)}
+mark.dimmed{opacity:.42}
+mark.solved-mark{opacity:.65;border-bottom-style:dotted}
+.flash{animation:springFlash 1.25s cubic-bezier(.22,1,.36,1)}
+
+h3{margin:18px 0 8px;font-size:.95rem;display:flex;gap:8px;align-items:center}
+.it{position:relative;border:1px solid var(--ln);border-left-width:5px;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--sf);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .25s ease}
+.it.enter{animation:cardSlideIn .38s cubic-bezier(.22,1,.36,1) var(--d,0ms) both}
+.it:hover,.it.paired{transform:translateX(3px);box-shadow:0 4px 14px rgba(0,0,0,.07);border-color:var(--ac)}
+.it.c{border-left-color:var(--c)}.it.u{border-left-color:var(--u);border-left-style:dashed}.it.m{border-left-color:var(--m);border-left-style:dotted}
+.it.resolved{opacity:.64;background:var(--bg)}
+.it.resolved blockquote,.it.resolved b{text-decoration:line-through;text-decoration-thickness:1.5px}
+.hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bd{font-size:.75rem;font-weight:700;border-radius:4px;padding:1px 8px}
+.resolve-btn{margin-left:auto;font-size:.76rem;padding:3px 9px;border-radius:999px;font-weight:600;background:var(--bg)}
+.it.resolved .resolve-btn{background:var(--cb);color:var(--c);border-color:var(--c)}
+.stamp-solved{display:none;font:800 .68rem/1 system-ui,sans-serif;letter-spacing:.08em;padding:2px 6px;border-radius:4px;border:1.5px solid var(--c);color:var(--c);text-transform:uppercase}
+.it.resolved .stamp-solved{display:inline-block;animation:stampIn .26s cubic-bezier(.22,1,.36,1) both}
+blockquote{margin:6px 0 0;padding-left:10px;border-left:3px solid var(--ln);font-style:italic}
+.it p{margin:6px 0 0;font-size:.9rem;color:var(--mu)}
+
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
+.out .card.enter{animation:cardSlideIn .45s cubic-bezier(.22,1,.36,1) var(--d,0ms) both}
+.out textarea{min-height:300px;font:.88rem/1.5 ui-monospace,Menlo,Consolas,monospace}
+.oh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.oh h2{margin:0}
+button[data-c]{display:inline-flex;align-items:center;gap:6px;font-size:.86rem;padding:6px 11px}
+button[data-c].copied{background:var(--cb);color:var(--c);border-color:var(--c);animation:chipPop .32s ease}
+.copy-check{width:14px;height:14px;display:none}
+button[data-c].copied .copy-check{display:inline-block}
+button[data-c].copied .copy-check path{stroke-dasharray:24;stroke-dashoffset:24;animation:checkDraw .3s ease forwards}
+
+/* Confetti celebration particles */
+.confetti-piece{position:absolute;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:10;animation:confettiFly .9s cubic-bezier(.16,.8,.3,1) forwards}
+
+@keyframes loupePatrol{
+  0%{left:8%;top:14%;transform:rotate(-10deg) scale(.96)}
+  25%{left:62%;top:12%;transform:rotate(8deg) scale(1.08)}
+  50%{left:72%;top:48%;transform:rotate(-6deg) scale(1.02)}
+  75%{left:22%;top:54%;transform:rotate(10deg) scale(1.1)}
+  100%{left:8%;top:14%;transform:rotate(-10deg) scale(.96)}
+}
+@keyframes beamSweep{
+  0%{left:-32%}
+  100%{left:108%}
+}
+@keyframes glintSlide{
+  0%,100%{opacity:.35;transform:translate(0,0)}
+  50%{opacity:.85;transform:translate(3px,-2px)}
+}
+@keyframes pingPop{
+  0%{opacity:0;transform:scale(.4) translateY(6px)}
+  25%{opacity:1;transform:scale(1.1) translateY(0)}
+  70%{opacity:1;transform:scale(1) translateY(-4px)}
+  100%{opacity:0;transform:scale(.8) translateY(-10px)}
+}
+@keyframes iconWiggle{
+  0%,100%{transform:rotate(0deg) scale(1)}
+  25%{transform:rotate(-14deg) scale(1.08)}
+  75%{transform:rotate(14deg) scale(1.08)}
+}
+@keyframes pulseDot{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.45);opacity:.55}
+}
+@keyframes fadeSlideIn{
+  from{opacity:0;transform:translateY(-4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes markSweep{
+  from{background-size:0% 100%}
+  to{background-size:100% 100%}
+}
+@keyframes trapWobble{
+  0%,100%{transform:rotate(0deg)}
+  25%{transform:rotate(-1.2deg)}
+  75%{transform:rotate(1.2deg)}
+}
+@keyframes cardSlideIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes chipPop{
+  0%{transform:scale(.88)}
+  55%{transform:scale(1.06)}
+  100%{transform:scale(1)}
+}
+@keyframes springFlash{
+  0%{outline:3px solid var(--ac);outline-offset:2px;box-shadow:0 0 0 0 rgba(31,77,58,.35);transform:scale(1)}
+  22%{transform:scale(1.035);box-shadow:0 0 0 8px rgba(31,77,58,.14)}
+  60%{outline:3px solid var(--ac);outline-offset:3px;transform:scale(1)}
+  100%{outline:3px solid transparent;outline-offset:2px;box-shadow:0 0 0 0 transparent;transform:scale(1)}
+}
+@keyframes tetherDraw{
+  from{stroke-dashoffset:120;opacity:0}
+  to{stroke-dashoffset:0;opacity:.85}
+}
+@keyframes pinPop{
+  from{transform:scale(0);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+@keyframes stampIn{
+  from{opacity:0;transform:scale(1.45) rotate(-8deg)}
+  to{opacity:1;transform:scale(1) rotate(-3deg)}
+}
+@keyframes checkDraw{
+  to{stroke-dashoffset:0}
+}
+@keyframes confettiFly{
+  0%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  100%{opacity:0;transform:translate(var(--tx,0px),var(--ty,-60px)) rotate(var(--rot,180deg)) scale(.4)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  mark{background-size:100% 100% !important}
+}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="hero">
+  <h1>BriefReady <span class="badge-det">Case Inspector</span></h1>
+</div>
+<p class="sub">Paste a client’s request. BriefReady investigates what is confirmed versus what is vague or missing—so your team never builds on guesswork.</p>
+
+<div class="card">
+<label for="req"><b>Client’s request</b></label>
+<div class="req-wrap" id="reqWrap">
+  <textarea id="req" placeholder="Paste the email or chat message here…"></textarea>
+  <div class="inv-overlay" id="invOverlay" aria-hidden="true">
+    <div class="scan-tint"></div>
+    <div class="scan-beam"></div>
+    <span class="clue-ping p1">✓</span>
+    <span class="clue-ping p2">?</span>
+    <span class="clue-ping p3">!</span>
+    <div class="loupe">
+      <div class="loupe-lens-glow"></div>
+      <svg viewBox="0 0 96 96" width="86" height="86" fill="none">
+        <defs>
+          <linearGradient id="rim" x1="12" y1="12" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1f4d3a"/>
+            <stop offset="100%" stop-color="#3c7a5f"/>
+          </linearGradient>
+          <linearGradient id="handle" x1="54" y1="54" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#8a5a00"/>
+            <stop offset="100%" stop-color="#4e3200"/>
+          </linearGradient>
+        </defs>
+        <path d="M56 56 L84 84" stroke="url(#handle)" stroke-width="11" stroke-linecap="round"/>
+        <path d="M56 56 L84 84" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="36" cy="36" r="26" fill="rgba(255,255,255,.18)" stroke="url(#rim)" stroke-width="6.5"/>
+        <circle cx="36" cy="36" r="22" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>
+        <path class="loupe-glint" d="M21 26 A18 18 0 0 1 42 18" stroke="rgba(255,255,255,.78)" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div class="scan-status" id="scanStatus" role="status" aria-live="polite">
+  <span class="scan-dot"></span>
+  <span class="scan-text" id="scanText">Investigating request…</span>
+  <span class="scan-bar"><i id="scanFill"></i></span>
+</div>
+
+<div class="row">
+<button class="p" id="go">
+  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"></circle>
+    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  </svg>
+  <span id="goLabel">Investigate request</span>
+</button>
+<button id="ex">Load example</button>
+<button id="clr">Clear</button>
+<span class="note" id="msg" role="status"></span>
+</div>
+<p class="note">Runs entirely in your browser using pattern matching, and nothing is sent anywhere. It flags wording; it can’t judge intent, so read the result before sending it on.</p>
+</div>
+
+<div id="res">
+<div class="card case-bar" id="caseBar">
+  <div>
+    <div class="meter-top">
+      <span class="meter-title">Case Clarity Meter</span>
+      <span class="meter-verdict" id="verdict">Investigating…</span>
+      <span class="note" id="meterSub"></span>
+    </div>
+    <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end">
+    <div class="chips" id="chips"></div>
+    <div class="meter-pct" id="meterPct">0%</div>
+  </div>
+</div>
+
+<div class="board-wrap" id="boardWrap">
+  <svg class="tether-svg" id="tetherSvg" aria-hidden="true"></svg>
+  <div class="g" id="clueGrid">
+    <div class="card"><h2>Original wording</h2><div class="orig" id="orig"></div><p class="note">Highlights: solid underline = confirmed, dashed = unclear. Hover or click a clue to trace its string on the board.</p></div>
+    <div id="rev"></div>
+  </div>
+</div>
+
+<div class="out" id="outGrid">
+<div class="card" style="--d:0ms"><div class="oh"><h2>Draft brief</h2><button data-c="brief"><svg class="copy-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg><span class="copy-lbl">Copy</span></button></div><textarea id="brief" aria-label="Draft brief, editable"></textarea></div>
+<div class="card" style="--d:70ms"><div class="oh"><h2>Deliverables checklist</h2><button data-c="check"><svg class="copy-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg><span class="copy-lbl">Copy</span></button></div><textarea id="check" aria-label="Deliverables checklist, editable"></textarea></div>
+<div class="card" style="--d:140ms"><div class="oh"><h2>Questions for the client</h2><button data-c="qs"><svg class="copy-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg><span class="copy-lbl">Copy</span></button></div><textarea id="qs" aria-label="Questions for the client, editable"></textarea></div>
+</div>
+<p class="note">All three boxes are editable. Your edits stay until you investigate again (unedited boxes auto-update as you resolve clues).</p>
+</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const prefersReduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const EX="Hi! We need a modern website for our bakery, launching ASAP. Something simple and clean with a few pages — home, menu and contact. I’ll send the photos and logo myself. It should have online ordering with payments and be mobile friendly, and maybe a blog. Budget is flexible. We’d like to go live before 20 December. Make it look nice, like our competitor’s site.";
+const M="jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const DATE=String.raw`(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:${M})\b\.?(?:,?\s+\d{4})?|(?:${M})\b\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|end of (?:the )?(?:week|month|quarter|year)|tomorrow)`;
+const DL1=new RegExp(String.raw`\b(?:by|before|until|due(?:\s+on)?|deadline(?:\s+is)?|no later than|on)\s+(?:the\s+)?${DATE}`,"i");
+const DL2=/\b(?:within|in|under)\s+(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:business\s+|working\s+)?(?:days?|weeks?|months?)\b/i;
+const TYPE=/\b(landing page|web ?site|web app(?:lication)?|mobile app|app|portfolio|online store|e-?commerce (?:site|store)|blog|dashboard|logo|poster|video|brochure|e-?book|chatbot)\b/i;
+const PGN=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)[\s-]+(?:\w+[\s-]+)?pages?\b|\b(?:single|one)[- ]page\b|\bone[- ]pager\b/i;
+const NAMES=/\b(home(?:page)?|about(?: us)?|contact(?: us)?|services?|menu|pricing|blog|portfolio|gallery|shop|faq|testimonials|team|careers|products?|login|checkout|cart)\b/gi;
+const FEATS=[
+[/contact form|enquiry form|inquiry form/i,"Contact form"],
+[/log-?in\b|sign[- ]?(?:in|up)\b|user accounts?|authentication/i,"User login",["Who can sign in, and what can each type of user do after logging in?"]],
+[/online ordering|order online|place orders?/i,"Online ordering",["What can customers order online, and how are payment, delivery or pickup handled?"]],
+[/payments?\b|checkout|stripe|razorpay|paypal/i,"Payments",["Which payment provider and currencies should checkout support (e.g. Razorpay, Stripe)?"]],
+[/e-?commerce|online store|shopping cart|\bcart\b/i,"E-commerce",["How many products are there, and who will add and maintain them?"]],
+[/booking|appointments?|reservations?/i,"Booking",["What exactly can visitors book, and how are bookings confirmed and managed?"]],
+[/\bblog\b/i,"Blog"],
+[/\bcms\b|content management|admin (?:panel|dashboard)|edit (?:the )?content/i,"Editable content (CMS)",["Which content should you be able to edit yourself, and will you need training?"]],
+[/\bsearch\b/i,"Search"],[/newsletter|mailing list|subscribe/i,"Newsletter signup"],
+[/live chat|chatbot|whatsapp/i,"Chat"],[/dashboard/i,"Dashboard"],
+[/multi-?lingual|multiple languages|translation/i,"Multiple languages",["Which languages are required, and who supplies the translations?"]],
+[/analytics|tracking/i,"Analytics"],[/\bseo\b/i,"SEO"],
+[/responsive|mobile[- ]friendly|works? on mobile/i,"Mobile-friendly layout"],
+[/gallery|slideshow|carousel/i,"Gallery"],[/\bmaps?\b/i,"Map"],[/animations?|animated/i,"Animations"]];
+const TECH=/\b(wordpress|shopify|webflow|wix|squarespace|react|next\.?js|vue|angular|django|flask|node(?:\.js)?|php|laravel|html|tailwind|flutter|swift|kotlin)\b/i;
+const VAGUE=[
+[/\bmodern\b/i,"Design direction","“{t}” means different things to different people.","Could you share 2–3 websites you like the look of, and say what you like about them?",2],
+[/\b(?:simple|clean|minimal(?:ist)?|sleek)\b/i,"Design direction","Describes a feel, not a checkable requirement.","When you say “{t}”, do you mean few pages, little text, or a restrained visual style?",2],
+[/\b(?:professional|beautiful|nice(?:ly)?|attractive|stunning|good[- ]looking|cool|premium|high[- ]quality|awesome)\b/i,"Design direction","Taste-based wording with no way to check it.","What would make the result “{t}” for you? Any examples or brand colours to follow?",2],
+[/\b(?:user[- ]friendly|intuitive|easy[- ]to[- ]use|easy)\b/i,"Design direction","Needs concrete tasks to be testable.","What are the 2–3 main things a visitor must be able to do easily?",2],
+[/\b(?:asap|urgent(?:ly)?|as soon as possible|right away|immediately|quick(?:ly)?|fast|soon|rush)\b/i,"Deadline","No date given, so the deadline is open.","What is the actual date you need this by, and what exactly should be ready on that date?",1],
+[/\b(?:a few|several|some|many|a couple of|lots of|a number of)\b/i,"auto","The quantity is not specified.","How many exactly (“{t}” is hard to scope), and which ones?",1],
+[/\b(?:maybe|possibly|perhaps|might|if possible|nice to have|optional)\b/i,"Features","Optional wording; unclear whether it is in scope.","Is the item you mentioned with “{t}” part of this project, or a later extra?",2],
+[/\betc\b\.?|\band so on\b|\band more\b|\bor something\b/i,"Features","Open-ended list.","You wrote “{t}”. Could you list everything that is required?",2],
+[/\b(?:similar to|something like|inspired by|just like|same as|looks? like|like (?:our|the|a|an|this|that))\b[^.,;\n]{0,40}/i,"Design direction","A reference is implied but not specified.","Which site exactly should we use as the reference, and what should we take from it (layout, colours, features)?",2],
+[/\b(?:flexible|reasonable|affordable|cheap|low[- ]cost|negotiable)\b/i,"Budget","No amount or range given.","What budget range or ceiling should I plan to?",1],
+[/\b(?:secure|scalable|robust|reliable)\b/i,"Platform / technology","Quality goal with no measure.","What does “{t}” need to mean here (expected traffic, data to protect, uptime)?",2]];
+const FIELDS=["Project type","Pages","Features","Design direction","Platform / technology","Content & assets","Audience","Budget","Deadline","Definition of done","Revisions","Hosting & domain"];
+const PRE={"Project type":"Deliver","Pages":"Build page","Features":"Build feature","Platform / technology":"Use","Content & assets":"Responsibility","Budget":"Budget","Deadline":"Deadline","Audience":"Audience","Revisions":"Revisions","Hosting & domain":"Hosting/domain","Design direction":"Design input","Definition of done":"Done when"};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+function analyze(text){
+const F=[];
+const add=o=>{o.id=F.length;F.push(o);return o};
+const hit=(re,from=0,src=text)=>{const m=re.exec(src);return m?{q:m[0],s:m.index+from,e:m.index+from+m[0].length,m}:null};
+const all=(re,src=text,from=0)=>[...src.matchAll(new RegExp(re.source,"gi"))].map(m=>({q:m[0],s:m.index+from,e:m.index+from+m[0].length,m}));
+const sents=[...text.matchAll(/[^.!?\n]+[.!?]*/g)].map(m=>({t:m[0],s:m.index}));
+const sentAt=i=>sents.find(x=>i>=x.s&&i<x.s+x.t.length)||{t:""};
+const C=(field,title,h,note,val)=>add({status:"c",field,title,quote:h.q,s:h.s,e:h.e,note,val});
+const U=(field,title,h,note,q,pri)=>add({status:"u",field,title,quote:h.q,s:h.s,e:h.e,note,q,pri});
+const Mi=(field,title,q,pri,note,ref)=>add({status:"m",field,title,quote:null,note:note||"Not mentioned in the request.",q,pri,ref});
+
+const ty=hit(TYPE);
+if(ty)C("Project type","Project type",ty,"Named in the request; scope is covered by the items below.");
+else Mi("Project type","What is being built","What exactly should I build (website, web app, landing page, something else)?",1);
+const tl=ty?ty.q.toLowerCase():"";
+if(!/logo|poster|video|brochure|book|chatbot/.test(tl)){
+ const pc=hit(PGN);let named=[];
+ sents.filter(x=>/\bpages?\b/i.test(x.t)).forEach(x=>named.push(...all(NAMES,x.t,x.s)));
+ const seen=new Set();named=named.filter(h=>{const k=h.q.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
+ if(pc)C("Pages","Number of pages",pc,"Count stated by the client.");
+ named.forEach(h=>C("Pages","Page",h,pc?"Named page.":"Named page. The request does not say whether this is the full list.",cap(h.q)));
+ if(!pc&&!named.length)Mi("Pages","Number and list of pages","How many pages do you need, and what should each one contain?",1);
+ else if(!pc)Mi("Pages","Is the page list complete","Is the list of pages you mentioned complete, or are others needed?",2,"Pages are named but no total is given.");
+}
+FEATS.forEach(([re,label,fu])=>{const h=hit(re);if(!h)return;C("Features","Feature",h,"Feature named by the client.",label);
+ if(fu)Mi("Features",label+": details not settled",fu[0],2,"The feature is named but how it should work is not stated.",h.q)});
+if(!FEATS.some(f=>f[0].test(text)))Mi("Features","Feature list","What must the site do (forms, payments, login, booking, editing content, etc.)?",1);
+const vs=new Set();
+VAGUE.forEach(([re,fld,why,q,pri])=>{const h=hit(re);if(!h)return;const k=h.q.toLowerCase();if(vs.has(k))return;vs.add(k);
+ let f=fld;if(f==="auto")f=/\bpages?\b/i.test(sentAt(h.s).t)?"Pages":"Features";
+ U(f,"Define “"+h.q.trim()+"”",h,why,q.replace("{t}",h.q.trim()),(fld==="Deadline"&&(DL1.test(text)))?3:pri)});
+const d1=hit(DL1),d2=hit(DL2);
+if(d1)C("Deadline","Deadline",d1,"Date stated. What must be ready on that date (draft or launch) is not stated.");
+else if(d2)C("Deadline","Deadline",d2,"Relative duration; the start date is not stated.");
+else if(!F.some(f=>f.field==="Deadline"))Mi("Deadline","Deadline","What date do you need this by, and what should be ready on that date?",1);
+const bg=hit(/(?:₹|\$|€|£|rs\.?|inr|usd)\s?\d[\d,.]*\s?(?:k|lakhs?|lacs?)?|\b\d[\d,.]*\s?(?:k|lakhs?|rupees|dollars|usd|inr)\b/i);
+if(bg)C("Budget","Budget",bg,"Amount stated. Whether it is a ceiling or a target is not stated.");
+else if(!F.some(f=>f.field==="Budget")){const b=hit(/\bbudget\b/i);b?U("Budget","Define the budget",b,"Budget is mentioned without an amount.","What budget range or ceiling should I plan to?",1):Mi("Budget","Budget","Do you have a budget range or ceiling in mind?",1)}
+const th=all(TECH);const ts=new Set();
+th.forEach(h=>{const k=h.q.toLowerCase();if(!ts.has(k)){ts.add(k);C("Platform / technology","Technology",h,"Technology named by the client.",cap(h.q))}});
+if(!th.length)Mi("Platform / technology","Platform or technology","Is there a required platform or tech stack, or are you open to my recommendation?",2);
+const r1=hit(/\b(i|we|you|client|my team|our team)\b[’']?(?:ll|ve)?\s*(?:will\s+|can\s+|should\s+|to\s+)?(?:be\s+)?(?:send|provide|supply|share|write|prepare|handle|create|take care of)\b[^.;\n]{0,60}?\b(?:photos?|images?|pictures?|logo|copy|content|text|assets|copywriting|material)s?(?:\s*(?:,|and)\s*(?:the\s+)?(?:photos?|images?|logo|copy|content|text|assets))*/i);
+const r2=hit(/\b(?:photos?|images?|logo|copy|content|text|assets)\b[^.;\n]{0,30}\b(?:will be|is|are)\s+(?:provided|supplied|sent|written|ready)\b[^.;\n]*/i);
+let rq="";
+if(r1){const w=/^(you|your)/i.test(r1.m[1])?"the builder":"the client";rq=r1.q;C("Content & assets","Content responsibility",r1,"Stated as: "+w+" provides this.")}
+else if(r2){rq=r2.q;U("Content & assets","Who provides the content",r2,"Content is mentioned but the person responsible is not named.","Who will provide the page text, photos and logo, and by when?",1)}
+else Mi("Content & assets","Who provides content","Who will provide the page text, photos and logo, and by when?",1);
+if(rq&&!/copy|text|content|copywriting/i.test(rq))Mi("Content & assets","Who writes the page text","Who will write the text for each page?",2,"Only some content is covered above.",rq);
+const au=hit(/\b(?:target audience|audience|customers|visitors|users|students|clients|patients|members|readers)\b/i);
+if(au)C("Audience","Audience",au,"Audience is named but not described (location, needs).");
+else Mi("Audience","Target audience","Who is this for, and what should they do when they arrive?",2);
+const ds=hit(/\b(?:done when|complete when|acceptance|sign[- ]?off|signed off|approved?|approval|definition of done|success (?:means|is|criteria))\b/i);
+const dw=hit(/\b(?:goal|objective|so that|in order to|aim|purpose)\b/i);
+if(ds)C("Definition of done","Definition of done",ds,"Approval wording found. Check that the criteria are specific.");
+else if(dw)U("Definition of done","Make the goal checkable",dw,"A goal is hinted at but there are no acceptance criteria.","How will we both know the project is finished (who approves it, and what must work)?",1);
+else Mi("Definition of done","Definition of done","How will we both know the project is finished, and who signs it off?",1);
+const rv=hit(/\brevisions?\b|\brounds? of (?:changes|feedback|edits)\b|\bunlimited (?:changes|edits)\b/i);
+if(rv)C("Revisions","Revisions",rv,"Mentioned. The number of rounds may still need agreeing.");
+else Mi("Revisions","Revision rounds","How many rounds of changes are included?",2);
+const dr=hit(/\bbrand (?:guide(?:lines)?|colou?rs?|book)\b|\bcolou?r(?:s| scheme| palette)?\b|\bfigma\b|\bmock-?ups?\b|\bwireframes?\b|https?:\/\/\S+|\bwww\.\S+/i);
+if(dr)C("Design direction","Design input",dr,"Design material or constraint named.");
+else if(!F.some(f=>f.field==="Design direction"&&/Define/.test(f.title)&&/similar|like/i.test(f.quote||"")))Mi("Design direction","Brand and design material","Do you have brand colours, a logo, mock-ups or example sites I should follow?",2);
+const ho=hit(/\b(?:hosting|hosted|domain|dns|deploy(?:ment)?|server|go[- ]live|go live)\b/i);
+if(ho)C("Hosting & domain","Launch / hosting",ho,"Mentioned. Who arranges hosting and the domain is not stated.");
+else Mi("Hosting & domain","Hosting and domain","Do you already have a domain and hosting, or should those be set up too?",3);
+return F;
+}
+
+function hl(text,F){
+const R=F.filter(f=>f.s!=null).map(f=>({s:f.s,e:f.e,f})).sort((a,b)=>(a.e-a.s)-(b.e-b.s));
+const ok=[];for(const r of R)if(!ok.some(o=>r.s<o.e&&o.s<r.e))ok.push(r);
+ok.sort((a,b)=>a.s-b.s);let out="",p=0;
+ok.forEach((r,idx)=>{
+  const delay=Math.min(idx*32,480);
+  const tip=r.f.status==="u"?` title="⚠ Clue: ${esc(r.f.note)}"`:"";
+  out+=esc(text.slice(p,r.s))+`<mark class="m-${r.f.status}" data-id="${r.f.id}" style="--d:${delay}ms"${tip} tabindex="0">${esc(text.slice(r.s,r.e))}</mark>`;
+  p=r.e;
+});
+return out+esc(text.slice(p));
+}
+
+function brief(text,F){
+const L=["PROJECT BRIEF (draft)","Built only from what the client wrote. Anything not settled is marked To be confirmed.",""];
+const qt=a=>[...new Set(a.map(f=>f.val?`${f.val} (“${f.quote}”)`:`“${f.quote}”`))].join("; ");
+for(const fd of FIELDS){
+ const c=F.filter(f=>f.field===fd&&f.status==="c"),u=F.filter(f=>f.field===fd&&f.status==="u"&&!f.resolved);
+ let v=c.length?qt(c):"To be confirmed";
+ if(u.length)v+=(c.length?"  |  Still unclear: ":" — unclear wording: ")+[...new Set(u.map(f=>`“${f.quote.trim()}”`))].join(", ");
+ L.push(`${fd}: ${v}`);
+}
+const open=F.filter(f=>f.status!=="c"&&!f.resolved).length;
+L.push("",`Open items: ${open} (see questions for the client).`,"","ORIGINAL REQUEST (verbatim)",...text.trim().split("\n").map(l=>"> "+l));
+return L.join("\n");
+}
+function checklist(F){
+const L=["DELIVERABLES CHECKLIST","","Confirmed in the request:"];
+const c=F.filter(f=>f.status==="c"||f.resolved);
+c.forEach(f=>L.push(`- [${f.resolved?"x":" "}] ${PRE[f.field]||f.field}: ${f.val||f.quote||f.title}`));
+if(!c.length)L.push("- (nothing confirmed yet)");
+L.push("","To be confirmed before work starts:");
+const t=[...new Set(F.filter(f=>f.status!=="c"&&!f.resolved).map(f=>f.title))];
+t.forEach(x=>L.push(`- [ ] TBC — ${x}`));
+if(!t.length)L.push("- (none — all doubts cleared!)");
+return L.join("\n");
+}
+function questions(F){
+const qs=[];const seen=new Set();
+F.filter(f=>f.q&&!f.resolved).sort((a,b)=>a.pri-b.pri||a.id-b.id).forEach(f=>{if(!seen.has(f.q)){seen.add(f.q);qs.push(f)}});
+const top=qs.slice(0,10);
+if(!top.length)return "All flagged doubts have been resolved! Re-read the request once more before starting.";
+const L=["Hi, thanks for sending this over. Before I start, could you help me with a few questions?",""];
+const lab={1:"Needed before I can quote or start",2:"Important for getting the design and scope right",3:"Can be settled later"};
+let n=1;
+[1,2,3].forEach(p=>{const g=top.filter(f=>f.pri===p);if(!g.length)return;L.push(`${lab[p]}:`);g.forEach(f=>L.push(`${n++}. ${f.q}`));L.push("")});
+L.push("Thanks!");
+return L.join("\n");
+}
+const sz=t=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight+4,300)+"px"};
+
+let state={text:"",F:[],timers:[],raf:null,dirty:{brief:false,check:false,qs:false},lastPct:0,celebrated:false};
+
+function cancelAnimations(){
+  state.timers.forEach(id=>clearTimeout(id));
+  state.timers=[];
+  if(state.raf){cancelAnimationFrame(state.raf);state.raf=null}
+  $("#reqWrap").classList.remove("scanning");
+  $("#scanStatus").classList.remove("active");
+  $("#scanFill").style.width="0%";
+  $("#go").classList.remove("busy");
+  $("#go").disabled=false;
+  $("#goLabel").textContent="Investigate request";
+}
+
+function animateNumber(el,from,to,duration,suffix=""){
+  if(prefersReduced()||from===to){el.textContent=to+suffix;return}
+  const start=performance.now();
+  const step=now=>{
+    const t=Math.min((now-start)/duration,1);
+    const ease=1-Math.pow(1-t,3);
+    el.textContent=Math.round(from+(to-from)*ease)+suffix;
+    if(t<1)requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function computeClarity(F){
+  const total=F.length||1;
+  const cleared=F.filter(f=>f.status==="c"||f.resolved).length;
+  const open=F.filter(f=>f.status!=="c"&&!f.resolved);
+  const blockers=open.filter(f=>f.pri===1).length;
+  const pct=Math.round((cleared/total)*100);
+  return {pct,cleared,total,openCount:open.length,blockers};
+}
+
+function updateClarityUI(animate=true){
+  const {pct,openCount,blockers}=computeClarity(state.F);
+  const fill=$("#meterFill"),pctEl=$("#meterPct"),verdict=$("#verdict"),sub=$("#meterSub");
+  requestAnimationFrame(()=>{fill.style.width=pct+"%"});
+  animateNumber(pctEl,animate?state.lastPct:pct,pct,550,"%");
+  state.lastPct=pct;
+  verdict.classList.remove("good","fog");
+  if(openCount===0){
+    verdict.textContent="Case Closed — Crystal Clear";
+    verdict.classList.add("good");
+    sub.textContent="Zero doubts left. Ready to build!";
+    if(!state.celebrated){state.celebrated=true;burstConfetti()}
+  }else if(pct>=70&&blockers===0){
+    verdict.textContent="Solid Lead — Almost Ready";
+    verdict.classList.add("good");
+    sub.textContent=`${openCount} minor detail${openCount===1?"":"s"} left to confirm.`;
+  }else if(pct>=40){
+    verdict.textContent="Warm Trail — Clarify Traps";
+    sub.textContent=`${blockers} key blocker${blockers===1?"":"s"} to ask before quoting.`;
+  }else{
+    verdict.textContent="Thick Fog — Do Not Guess";
+    verdict.classList.add("fog");
+    sub.textContent=`${blockers} key blocker${blockers===1?"":"s"} and ${openCount} open clues.`;
+  }
+  const cCount=state.F.filter(f=>f.status==="c").length;
+  const uCount=state.F.filter(f=>f.status==="u"&&!f.resolved).length;
+  const mCount=state.F.filter(f=>f.status==="m"&&!f.resolved).length;
+  const resolvedCount=state.F.filter(f=>f.resolved).length;
+  const chips=$("#chips");
+  chips.innerHTML=`<span class="chip s-c pop">✓ Confirmed: <b data-n="${cCount}">${animate?0:cCount}</b></span>`+
+    `<span class="chip s-u pop" style="animation-delay:60ms">? Unclear: <b data-n="${uCount}">${animate?0:uCount}</b></span>`+
+    `<span class="chip s-m pop" style="animation-delay:120ms">✕ Missing: <b data-n="${mCount}">${animate?0:mCount}</b></span>`+
+    (resolvedCount?`<span class="chip s-c pop">⚑ Solved: <b>${resolvedCount}</b></span>`:"");
+  if(animate){
+    chips.querySelectorAll("b[data-n]").forEach(b=>animateNumber(b,0,Number(b.dataset.n),480));
+  }
+}
+
+function burstConfetti(){
+  if(prefersReduced())return;
+  const box=$("#caseBar");
+  const colors=["#1b6b3a","#c98a1d","#1f4d3a","#7fd49c","#f0c36a"];
+  for(let i=0;i<24;i++){
+    const p=document.createElement("span");
+    p.className="confetti-piece";
+    p.style.left=(20+Math.random()*60)+"%";
+    p.style.top="50%";
+    p.style.background=colors[i%colors.length];
+    p.style.setProperty("--tx",(Math.random()*180-90).toFixed(0)+"px");
+    p.style.setProperty("--ty",(Math.random()*-90-25).toFixed(0)+"px");
+    p.style.setProperty("--rot",(Math.random()*360-180).toFixed(0)+"deg");
+    box.appendChild(p);
+    setTimeout(()=>p.remove(),950);
+  }
+}
+
+function renderResults(text,F){
+  state.text=text;
+  state.F=F;
+  state.dirty={brief:false,check:false,qs:false};
+  state.lastPct=0;
+  state.celebrated=false;
+
+  $("#orig").innerHTML=hl(text,F);
+
+  const B={c:["✓ Confirmed","Stated in the request"],u:["? Unclear","Wording that needs the client’s definition"],m:["✕ Missing","Decisions the request doesn’t settle"]};
+  let h="",idx=0;
+  ["c","u","m"].forEach(k=>{
+    const g=F.filter(f=>f.status===k);
+    if(!g.length)return;
+    h+=`<h3><span class="bd s-${k}">${B[k][0]}</span> ${B[k][1]}</h3>`;
+    g.forEach(f=>{
+      const delay=Math.min(idx*28,450);idx++;
+      const resolveBtn=k!=="c"?`<button type="button" class="resolve-btn" data-resolve="${f.id}">Mark solved</button><span class="stamp-solved">Solved</span>`:"";
+      h+=`<article class="it ${k} enter" id="f${f.id}" data-id="${f.id}" style="--d:${delay}ms"><div class="hd"><span class="bd s-${k}">${B[k][0]}</span><b>${esc(f.title)}</b>${resolveBtn}</div>`+
+        (f.quote?`<blockquote>“${esc(f.quote)}”</blockquote>`:(f.ref?`<p>Related to: “${esc(f.ref)}”</p>`:""))+
+        `<p>${esc(f.note)}</p></article>`;
+    });
+  });
+  $("#rev").innerHTML=h;
+  $("#brief").value=brief(text,F);
+  $("#check").value=checklist(F);
+  $("#qs").value=questions(F);
+
+  $("#res").style.display="block";
+  requestAnimationFrame(()=>{
+    document.querySelectorAll("#orig mark").forEach(m=>m.classList.add("revealed"));
+  });
+  document.querySelectorAll("#outGrid .card").forEach(c=>{
+    c.classList.remove("enter");
+    void c.offsetWidth;
+    c.classList.add("enter");
+  });
+  ["#brief","#check","#qs"].forEach(s=>sz($(s)));
+  updateClarityUI(true);
+  clearTether();
+  $("#res").scrollIntoView({behavior:prefersReduced()?"auto":"smooth"});
+}
+
+function run(){
+  cancelAnimations();
+  const text=$("#req").value;
+  if(text.trim().length<8){$("#msg").textContent="Paste a request first.";return}
+  $("#msg").textContent="";
+  const F=analyze(text);
+
+  if(prefersReduced()){
+    renderResults(text,F);
+    return;
+  }
+
+  // Launch magnifying glass detective investigation
+  const wrap=$("#reqWrap"),status=$("#scanStatus"),sText=$("#scanText"),sFill=$("#scanFill"),go=$("#go");
+  wrap.classList.add("scanning");
+  status.classList.add("active");
+  go.classList.add("busy");
+  go.disabled=true;
+  $("#goLabel").textContent="Investigating…";
+
+  const vagueCount=F.filter(f=>f.status==="u").length;
+  const missCount=F.filter(f=>f.status==="m").length;
+  const steps=[
+    {at:0,pct:"22%",msg:"Opening case file… scanning client’s wording"},
+    {at:360,pct:"58%",msg:`Inspecting clues… spotted ${vagueCount} vague trap${vagueCount===1?"":"s"}`},
+    {at:740,pct:"88%",msg:`Checking missing scope… flagged ${missCount} open gap${missCount===1?"":"s"}`},
+    {at:1080,pct:"100%",msg:"Case board ready!"}
+  ];
+  steps.forEach(st=>{
+    state.timers.push(setTimeout(()=>{
+      sText.textContent=st.msg;
+      sFill.style.width=st.pct;
+    },st.at));
+  });
+  state.timers.push(setTimeout(()=>{
+    cancelAnimations();
+    renderResults(text,F);
+  },1200));
+}
+
+function loadExample(){
+  cancelAnimations();
+  $("#res").style.display="none";
+  $("#msg").textContent="";
+  const req=$("#req");
+  if(prefersReduced()){
+    req.value=EX;
+    run();
+    return;
+  }
+  req.value="";
+  let i=0;
+  const step=()=>{
+    i=Math.min(i+14,EX.length);
+    req.value=EX.slice(0,i);
+    req.scrollTop=req.scrollHeight;
+    if(i<EX.length){
+      state.raf=requestAnimationFrame(step);
+    }else{
+      state.raf=null;
+      run();
+    }
+  };
+  state.raf=requestAnimationFrame(step);
+}
+
+/* Detective string-board SVG connector */
+function clearTether(){
+  const svg=$("#tetherSvg");
+  if(svg)svg.innerHTML="";
+  document.querySelectorAll(".paired,.dimmed").forEach(el=>el.classList.remove("paired","dimmed"));
+}
+function drawTether(id){
+  clearTether();
+  const svg=$("#tetherSvg"),wrap=$("#boardWrap");
+  if(!svg||!wrap||window.innerWidth<=860)return;
+  const mark=document.querySelector(`#orig mark[data-id="${id}"]`);
+  const card=$(`#f${id}`);
+  if(!mark||!card)return;
+  mark.classList.add("paired");
+  card.classList.add("paired");
+  document.querySelectorAll("#orig mark").forEach(m=>{if(m!==mark)m.classList.add("dimmed")});
+
+  const wr=wrap.getBoundingClientRect();
+  const mr=mark.getBoundingClientRect();
+  const cr=card.getBoundingClientRect();
+  const origRect=$("#orig").getBoundingClientRect();
+  if(mr.bottom<origRect.top||mr.top>origRect.bottom)return;
+
+  const x1=mr.right-wr.left+4, y1=mr.top+mr.height/2-wr.top;
+  const x2=cr.left-wr.left-4, y2=cr.top+Math.min(28,cr.height/2)-wr.top;
+  const mx=(x1+x2)/2, curve=Math.max(24,Math.abs(y2-y1)*0.22);
+  const cy=Math.min(y1,y2)-curve*0.35;
+  svg.innerHTML=`<path class="tether-path" d="M ${x1} ${y1} Q ${mx} ${cy} ${x2} ${y2}"/>`+
+    `<circle class="tether-pin" cx="${x1}" cy="${y1}" r="4"/><circle class="tether-pin" cx="${x2}" cy="${y2}" r="4"/>`;
+}
+
+function flash(el){
+  if(!el)return;
+  el.classList.remove("flash");
+  void el.offsetWidth;
+  el.classList.add("flash");
+  el.scrollIntoView({block:"center",behavior:prefersReduced()?"auto":"smooth"});
+  setTimeout(()=>el.classList.remove("flash"),1280);
+}
+
+document.addEventListener("mouseover",e=>{
+  const m=e.target.closest("#orig mark"),a=e.target.closest(".it");
+  if(m)drawTether(m.dataset.id);
+  else if(a)drawTether(a.dataset.id);
+});
+$("#boardWrap").addEventListener("mouseleave",clearTether);
+
+document.addEventListener("click",e=>{
+  const resBtn=e.target.closest("[data-resolve]");
+  if(resBtn){
+    e.stopPropagation();
+    const id=Number(resBtn.dataset.resolve);
+    const item=state.F.find(f=>f.id===id);
+    if(item){
+      item.resolved=!item.resolved;
+      const card=$(`#f${id}`);
+      card.classList.toggle("resolved",item.resolved);
+      resBtn.textContent=item.resolved?"Reopen":"Mark solved";
+      const mark=document.querySelector(`#orig mark[data-id="${id}"]`);
+      if(mark)mark.classList.toggle("solved-mark",item.resolved);
+      updateClarityUI(false);
+      if(!state.dirty.brief){$("#brief").value=brief(state.text,state.F);sz($("#brief"))}
+      if(!state.dirty.check){$("#check").value=checklist(state.F);sz($("#check"))}
+      if(!state.dirty.qs){$("#qs").value=questions(state.F);sz($("#qs"))}
+    }
+    return;
+  }
+
+  const m=e.target.closest("mark"),a=e.target.closest(".it");
+  if(m){flash($("#f"+m.dataset.id));setTimeout(()=>drawTether(m.dataset.id),220)}
+  else if(a){flash($(`mark[data-id="${a.dataset.id}"]`));setTimeout(()=>drawTether(a.dataset.id),220)}
+
+  const b=e.target.closest("button[data-c]");
+  if(b){
+    const t=$("#"+b.dataset.c),lbl=b.querySelector(".copy-lbl");
+    t.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+    const go=()=>{
+      b.classList.add("copied");
+      lbl.textContent="Copied";
+      setTimeout(()=>{b.classList.remove("copied");lbl.textContent="Copy"},1600);
+    };
+    const fail=()=>{lbl.textContent="Press Ctrl/⌘+C";setTimeout(()=>lbl.textContent="Copy",2500)};
+    if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(go,()=>{ok?go():fail()})}
+    else ok?go():fail();
+  }
+});
+
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("mark"))e.target.click()});
+["brief","check","qs"].forEach(id=>$("#"+id).addEventListener("input",e=>{state.dirty[id]=true;sz(e.target)}));
+$("#req").addEventListener("input",()=>{if(state.raf){cancelAnimations()}});
+$("#go").onclick=run;
+$("#ex").onclick=loadExample;
+$("#clr").onclick=()=>{cancelAnimations();$("#req").value="";$("#res").style.display="none";$("#msg").textContent="";clearTether()};
+</script>
+</body>
+</html>
