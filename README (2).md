@@ -107,7 +107,7 @@ flowchart LR
 
 ## 6. Team Member Contributions
 
-> **Action required:** Replace the placeholders below with each team member's real name and verified contribution before final submission.
+
 
 | Team Member | Role | Specific Contributions |
 | :--- | :--- | :--- |
